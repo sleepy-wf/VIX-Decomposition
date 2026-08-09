@@ -15,3 +15,6 @@ SPX data/
 # IDE
 .vscode/
 .idea/
+
+# Generated artefacts (regenerate by re-running a pipeline)
+src/output/

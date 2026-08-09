@@ -1,15 +1,25 @@
 """
-main.py  –  VIX Decomposition Research Framework  –  Entry Point
+main.py  –  Flow A entry point  (the OLS-projection decomposition)
 =================================================================
 Run each step independently by passing the step number as a CLI argument:
 
     python main.py --step 1      # Data ingestion only
     python main.py --step 2      # IV surface (requires step 1 output)
-    python main.py --step all    # Full pipeline (not yet implemented)
+    python main.py --step all    # Full pipeline
+
+Steps 1–4 live in src/decomposition/ and are the live half of this flow.
+
+Steps 5–7 (signals → portfolio → performance) live in src/archive/ and have
+never been run to completion: see src/archive/README.md. The imports below
+still point at them so the steps work if you revive them, but nothing in the
+current research output depends on steps 5–7.
+
+The five alternative ΔVIX attribution methods are NOT reachable from here —
+they are standalone scripts under src/pipelines/. See src/README.md.
 
 For interactive / notebook use, import the module directly:
 
-    from src.data_ingestion import run_ingestion, print_summary
+    from src.decomposition.data_ingestion import run_ingestion, print_summary
     data = run_ingestion()
     print_summary(data)
 
@@ -41,21 +51,21 @@ log = logging.getLogger("main")
 
 
 def run_step1(start: str, end: str, refresh: bool) -> dict:
-    from src.data_ingestion import run_ingestion, print_summary
+    from src.decomposition.data_ingestion import run_ingestion, print_summary
     data = run_ingestion(start_date=start, end_date=end, force_refresh=refresh)
     print_summary(data)
     return data
 
 
 def run_step2(data: dict) -> dict:
-    from src.iv_surface import build_daily_surfaces, print_surface_summary
+    from src.decomposition.iv_surface import build_daily_surfaces, print_surface_summary
     surfaces = build_daily_surfaces(data["options"])
     print_surface_summary(surfaces)
     return surfaces
 
 
 def run_step4(surfaces: dict, vix_data: dict) -> pd.DataFrame:
-    from src.vix_decomposition import (
+    from src.decomposition.vix_decomposition import (
         build_decomposition, validate_decomposition,
         print_decomposition_table,
     )
@@ -70,7 +80,7 @@ def run_step4(surfaces: dict, vix_data: dict) -> pd.DataFrame:
 
 
 def run_step5(decomp: pd.DataFrame, surfaces: dict) -> pd.DataFrame:
-    from src.signals import build_signals, validate_signals, print_signals_table
+    from src.archive.signals import build_signals, validate_signals, print_signals_table
     signals = build_signals(decomp, surfaces)
     validate_signals(signals)
     print_signals_table(signals, n_rows=62)
@@ -78,7 +88,7 @@ def run_step5(decomp: pd.DataFrame, surfaces: dict) -> pd.DataFrame:
 
 
 def run_step6(signals: pd.DataFrame, vix_data: dict) -> dict:
-    from src.portfolio import (
+    from src.archive.portfolio import (
         build_portfolio, validate_portfolio,
         print_portfolio_table, print_portfolio_summary,
     )
@@ -90,7 +100,7 @@ def run_step6(signals: pd.DataFrame, vix_data: dict) -> dict:
 
 
 def run_step7(portfolio: dict) -> pd.DataFrame:
-    from src.performance import (
+    from src.archive.performance import (
         build_performance_report, validate_performance,
         print_performance_report, print_rolling_sharpe_table,
     )
@@ -102,7 +112,7 @@ def run_step7(portfolio: dict) -> pd.DataFrame:
 
 
 def run_step3(data: dict, surfaces: dict) -> dict:
-    from src.vix_reconstruction import (
+    from src.decomposition.vix_reconstruction import (
         build_vix_series, validate_vix, print_vix_comparison,
     )
     # Align actual VIX index to date-only (no time component)
